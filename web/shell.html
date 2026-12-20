@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prismatic Butterfly Garden — 24×24 Pixel Art Gallery Card</title>
+  <style>
+    :root {
+      --bg: #0a0c1e;
+      --panel: #151733;
+      --border: rgba(72, 198, 224, 0.35);
+      --text: #eef2ff;
+      --muted: #9eb0dc;
+      --gold: #ffde4e;
+      --cyan: #1ce4ec;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 18px 14px;
+      background: radial-gradient(circle at top center, #181c42 0%, var(--bg) 62%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .stage {
+      position: relative;
+      width: min(1180px, 100%);
+      aspect-ratio: 1180 / 740;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border);
+    }
+
+    canvas.emscripten {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      outline: none;
+      cursor: crosshair;
+      background: var(--bg);
+    }
+
+    .loader {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: var(--bg);
+      transition: opacity 0.25s ease;
+    }
+
+    .loader.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 3px solid rgba(143, 62, 250, 0.25);
+      border-top-color: var(--cyan);
+      animation: spin 0.85s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .status {
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .meta-bar {
+      width: min(1180px, 100%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+      padding: 0 4px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .meta-bar strong {
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .meta-bar kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(164, 180, 222, 0.35);
+      background: var(--panel);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+
+    .meta-bar a {
+      color: var(--cyan);
+      text-decoration: none;
+    }
+
+    .meta-bar a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas class="emscripten" id="canvas" tabindex="0" oncontextmenu="event.preventDefault()"></canvas>
+    <div class="loader" id="loader">
+      <div class="spinner"></div>
+      <div class="status" id="status">Loading Raylib WebAssembly Gallery Card...</div>
+    </div>
+  </div>
+
+  <div class="meta-bar">
+    <span>
+      <strong>Prismatic Butterfly Garden</strong> — Live C++ &amp; Raylib (WebAssembly) &nbsp;|&nbsp;
+      Hover pixels to inspect &nbsp;·&nbsp; Click canvas &amp; press <kbd>G</kbd> to toggle grid
+    </span>
+    <a href="https://github.com/waqas-ul-hassan/prismatic-butterfly-gallery" target="_blank" rel="noopener">
+      View Source (main.cpp) on GitHub →
+    </a>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const loaderEl = document.getElementById("loader");
+    const canvasEl = document.getElementById("canvas");
+
+    canvasEl.addEventListener("pointerenter", () => canvasEl.focus({ preventScroll: true }));
+    canvasEl.addEventListener("pointerdown", () => canvasEl.focus({ preventScroll: true }));
+
+    var Module = {
+      canvas: canvasEl,
+      setStatus: function (text) {
+        if (!text) {
+          loaderEl.classList.add("hidden");
+          return;
+        }
+        statusEl.textContent = text;
+      },
+      monitorRunDependencies: function (left) {
+        if (left === 0) {
+          loaderEl.classList.add("hidden");
+        }
+      },
+      onRuntimeInitialized: function () {
+        loaderEl.classList.add("hidden");
+      },
+      print: function (text) { console.log(text); },
+      printErr: function (text) { console.error(text); }
+    };
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Compiled binaries & build artifacts
+gallery_card
+gallery_card.exe
+*.o
+*.out
+*.wasm
+*.js
+*.data
+build/
+build_web/
+dist/
+_site/
+
+# Screenshots / temp
+shot_*.png
+temp_*
+
+# IDE / OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
