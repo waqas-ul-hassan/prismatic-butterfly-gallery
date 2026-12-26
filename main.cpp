@@ -7,9 +7,17 @@
 //  Section : CS07A
 //  Label   : PF Gallery Card #01
 //
+//  Basic PF Concepts Used:
+//    - Variables & constants (int, float, bool, string)
+//    - 1D parallel arrays (PALETTE, COLOR_NAMES, footer labels/values)
+//    - 2D array (ARTWORK[24][24] pixel matrix)
+//    - Loops (for loops, nested for loops, main while loop)
+//    - Conditions (if / else if / else)
+//    - Small, easy-to-read functions
+//
 //  Controls:
-//    - Move mouse over the 24x24 canvas to inspect coordinates & color info
-//    - Press [G] to toggle grid borders on/off
+//    - Move mouse over the 24x24 canvas to inspect a pixel
+//    - Press [G] to turn grid borders ON / OFF
 //    - Press [ESC] or close the window to exit
 // ============================================================================
 
@@ -19,18 +27,18 @@
 using namespace std;
 
 // ----------------------------------------------------------------------------
-// 1. CONSTANTS & GALLERY METADATA
+// 1. CONSTANTS & CARD LABELS
 // ----------------------------------------------------------------------------
 const int SCREEN_WIDTH  = 1180;
 const int SCREEN_HEIGHT = 740;
 
 const int ROWS = 24;
 const int COLS = 24;
-const int TOTAL_CELLS = ROWS * COLS;
-const int NUM_COLORS = 12;          // ID 0 = background sky, IDs 1-11 = art colors
-const int BG_COLOR_ID = 0;          // Excluded from "Artwork Pixels" count
+const int TOTAL_CELLS = ROWS * COLS;   // 24 * 24 = 576 pixels
+const int NUM_COLORS = 12;             // ID 0 = background, IDs 1..11 = art
+const int BG_COLOR_ID = 0;
 
-// Editable card labels
+// Text shown on the gallery card
 const string ART_TITLE    = "Prismatic Butterfly Garden";
 const string ART_THEME    = "Symmetry in Twilight Bloom  |  24x24 Pixel Art";
 const string STUDENT_NAME = "Waqas-ul-Hassan";
@@ -38,43 +46,33 @@ const string REG_NUMBER   = "260201086";
 const string SECTION_NAME = "CS07A";
 const string CARD_LABEL   = "PF Gallery Card #01";
 
-// Layout geometry for the EXACTLY FIVE bordered sections
+// Positions & sizes of the EXACTLY 5 bordered sections
 // Section 1: Outer Frame
-const int OUTER_X = 14;
-const int OUTER_Y = 14;
-const int OUTER_W = 1152;
-const int OUTER_H = 712;
+const int OUTER_X = 14, OUTER_Y = 14, OUTER_W = 1152, OUTER_H = 712;
 
 // Section 2: Header
-const int HEADER_X = 28;
-const int HEADER_Y = 26;
-const int HEADER_W = 1124;
-const int HEADER_H = 66;
+const int HEADER_X = 28, HEADER_Y = 26, HEADER_W = 1124, HEADER_H = 66;
 
 // Section 3: Left Panel (24x24 Pixel Art Canvas)
-const int LEFT_X = 28;
-const int LEFT_Y = 104;
-const int LEFT_W = 532;
-const int LEFT_H = 550;
-
+const int LEFT_X = 28, LEFT_Y = 104, LEFT_W = 532, LEFT_H = 550;
 const int CELL_SIZE = 20;
 const int GRID_X = LEFT_X + (LEFT_W - (COLS * CELL_SIZE)) / 2;   // 54
 const int GRID_Y = LEFT_Y + 32;                                  // 136
 
-// Section 4: Right Panel (Color Legend & Pixel Statistics)
-const int RIGHT_X = 576;
-const int RIGHT_Y = 104;
-const int RIGHT_W = 576;
-const int RIGHT_H = 550;
+// Section 4: Right Panel (Color Legend, Stats & Hover Inspector)
+const int RIGHT_X = 576, RIGHT_Y = 104, RIGHT_W = 576, RIGHT_H = 550;
+const int RIGHT_INNER_X = RIGHT_X + 24;        // 600
+const int RIGHT_INNER_W = RIGHT_W - 48;        // 528
+const int STATS_LINE_Y  = RIGHT_Y + 366;       // 470
+const int INSP_LINE_Y   = STATS_LINE_Y + 127;  // 597
 
 // Section 5: Footer
-const int FOOTER_X = 28;
-const int FOOTER_Y = 666;
-const int FOOTER_W = 1124;
-const int FOOTER_H = 48;
+const int FOOTER_X = 28, FOOTER_Y = 666, FOOTER_W = 1124, FOOTER_H = 48;
 
 // ----------------------------------------------------------------------------
-// 2. COLOR NAMES (1D String Array)
+// 2. PARALLEL 1D ARRAYS FOR THE 12 COLORS
+//    Same index links the color's name and its RGB color value.
+//    Example: index 3 -> "Magenta Pink" and { 255, 64, 156, 255 }
 // ----------------------------------------------------------------------------
 const string COLOR_NAMES[NUM_COLORS] = {
     "Midnight Sky (BG)",
@@ -91,10 +89,24 @@ const string COLOR_NAMES[NUM_COLORS] = {
     "Starlight White"
 };
 
+const Color PALETTE[NUM_COLORS] = {
+    {  25,  31,  74, 255 },  // 0  Midnight Sky (BG)
+    {  18,  11,  36, 255 },  // 1  Obsidian Ink
+    { 143,  62, 250, 255 },  // 2  Royal Purple
+    { 255,  64, 156, 255 },  // 3  Magenta Pink
+    { 255, 154, 206, 255 },  // 4  Blush Pink
+    {  28, 228, 236, 255 },  // 5  Electric Cyan
+    { 255, 126,  46, 255 },  // 6  Sunset Orange
+    { 255, 222,  78, 255 },  // 7  Sunlit Yellow
+    {  36, 184, 116, 255 },  // 8  Emerald Leaf
+    { 120, 244, 166, 255 },  // 9  Mint Spark
+    {  92,  42, 150, 255 },  // 10 Violet Indigo
+    { 255, 247, 218, 255 }   // 11 Starlight White
+};
+
 // ----------------------------------------------------------------------------
-// 3. ORIGINAL 24x24 PIXEL ART MATRIX (2D Integer Array)
-//    A large symmetrical butterfly with pink, purple, cyan, orange, and yellow
-//    wings surrounded by colorful flowers, emerald leaves, and starlight.
+// 3. 2D INTEGER ARRAY: 24x24 PIXEL ART MATRIX
+//    Each number is a color ID (0 to 11) from the arrays above.
 // ----------------------------------------------------------------------------
 const int ARTWORK[ROWS][COLS] = {
     { 11,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  7 },
@@ -124,33 +136,92 @@ const int ARTWORK[ROWS][COLS] = {
 };
 
 // ----------------------------------------------------------------------------
-// 4. SIMPLE HELPER FUNCTIONS (No Classes, No Structs, No Pointers, No STL)
+// 4. SMALL HELPER FUNCTIONS (Basic Array, Math & Text Logic)
 // ----------------------------------------------------------------------------
 
-// Map each integer ID in the matrix to a vibrant Raylib Color using switch
+// Look up a color safely from the PALETTE array
 Color getColor(int colorId) {
-    switch (colorId) {
-        case 0:  return {  25,  31,  74, 255 }; // Midnight Sky (BG)
-        case 1:  return {  18,  11,  36, 255 }; // Obsidian Ink
-        case 2:  return { 143,  62, 250, 255 }; // Royal Purple
-        case 3:  return { 255,  64, 156, 255 }; // Magenta Pink
-        case 4:  return { 255, 154, 206, 255 }; // Blush Pink
-        case 5:  return {  28, 228, 236, 255 }; // Electric Cyan
-        case 6:  return { 255, 126,  46, 255 }; // Sunset Orange
-        case 7:  return { 255, 222,  78, 255 }; // Sunlit Yellow
-        case 8:  return {  36, 184, 116, 255 }; // Emerald Leaf
-        case 9:  return { 120, 244, 166, 255 }; // Mint Spark
-        case 10: return {  92,  42, 150, 255 }; // Violet Indigo
-        case 11: return { 255, 247, 218, 255 }; // Starlight White
-        default: return {  25,  31,  74, 255 };
+    if (colorId < 0 || colorId >= NUM_COLORS) {
+        return PALETTE[0];
+    }
+    return PALETTE[colorId];
+}
+
+// Convert a number like 3 into "03" (2 digits)
+string formatId(int id) {
+    if (id < 10) {
+        return "0" + to_string(id);
+    }
+    return to_string(id);
+}
+
+// Calculate percentage rounded to 1 decimal place (e.g., 36 of 576 -> "6.3%")
+string formatPercent(int count, int total) {
+    int tenths = (int)((count * 1000.0) / total + 0.5);
+    int whole = tenths / 10;
+    int decimal = tenths % 10;
+    return to_string(whole) + "." + to_string(decimal) + "%";
+}
+
+// Count how many times each color ID appears in the 24x24 array
+void countColorPixels(const int art[ROWS][COLS], int counts[NUM_COLORS]) {
+    // Step 1: start every count at 0
+    for (int i = 0; i < NUM_COLORS; i++) {
+        counts[i] = 0;
+    }
+
+    // Step 2: visit every cell using nested loops and add 1 to its color count
+    for (int r = 0; r < ROWS; r++) {
+        for (int c = 0; c < COLS; c++) {
+            int id = art[r][c];
+            if (id >= 0 && id < NUM_COLORS) {
+                counts[id]++;
+            }
+        }
     }
 }
 
-// Load a crisp system sans-serif TTF if available; fall back to Raylib default
+// Sum all pixels except the background sky (ID 0)
+int countArtworkPixels(int counts[NUM_COLORS]) {
+    int total = 0;
+    for (int i = 0; i < NUM_COLORS; i++) {
+        if (i != BG_COLOR_ID) {
+            total += counts[i];
+        }
+    }
+    return total;
+}
+
+// Count how many non-background colors appear at least once
+int countDistinctColorsUsed(int counts[NUM_COLORS]) {
+    int used = 0;
+    for (int i = 0; i < NUM_COLORS; i++) {
+        if (i != BG_COLOR_ID && counts[i] > 0) {
+            used++;
+        }
+    }
+    return used;
+}
+
+// Find the largest count in the counts array (used to scale the legend bars)
+int findMaxCount(int counts[NUM_COLORS]) {
+    int maxVal = 1;
+    for (int i = 0; i < NUM_COLORS; i++) {
+        if (counts[i] > maxVal) {
+            maxVal = counts[i];
+        }
+    }
+    return maxVal;
+}
+
+// ----------------------------------------------------------------------------
+// 5. SIMPLE FONT & DRAWING HELPERS
+// ----------------------------------------------------------------------------
+
+// Try to load a clean system font (Linux or Windows); fall back to default
 Font loadGalleryFont(bool wantBold) {
-    const int candidateCount = 6;
-    string candidates[candidateCount];
-    int loadSize = 28; // Close to 13-15px UI text for crisp downscaling
+    string candidates[6];
+    int loadSize = 28;
 
     if (wantBold) {
         loadSize = 36;
@@ -169,8 +240,7 @@ Font loadGalleryFont(bool wantBold) {
         candidates[5] = "C:/Windows/Fonts/arial.ttf";
     }
 
-    int i = 0;
-    while (i < candidateCount) {
+    for (int i = 0; i < 6; i++) {
         if (FileExists(candidates[i].c_str())) {
             Font font = LoadFontEx(candidates[i].c_str(), loadSize, 0, 0);
             if (font.texture.id > 0) {
@@ -178,164 +248,100 @@ Font loadGalleryFont(bool wantBold) {
                 return font;
             }
         }
-        i++;
     }
-
     return GetFontDefault();
 }
 
-// Draw clean text using the loaded gallery font
+// Pick neat letter spacing based on text size
+float getSpacing(float size) {
+    if (size >= 24.0f) {
+        return 0.5f;
+    }
+    if (size <= 13.0f) {
+        return 0.25f;
+    }
+    return 0.4f;
+}
+
+// Draw text (.c_str() converts C++ string to C text for Raylib)
 void drawText(Font font, string text, int x, int y, float size, Color color) {
-    float spacing = 0.4f;
-    if (size >= 24.0f) {
-        spacing = 0.5f;
-    } else if (size <= 13.0f) {
-        spacing = 0.25f;
-    }
-    DrawTextEx(font, text.c_str(), { (float)x, (float)y }, size, spacing, color);
+    DrawTextEx(font, text.c_str(), { (float)x, (float)y }, size, getSpacing(size), color);
 }
 
-// Measure text width in pixels for exact right-alignment & centering
+// Measure how wide a text string is in pixels (for right-alignment/centering)
 int textWidth(Font font, string text, float size) {
-    float spacing = 0.4f;
-    if (size >= 24.0f) {
-        spacing = 0.5f;
-    } else if (size <= 13.0f) {
-        spacing = 0.25f;
-    }
-    return (int)MeasureTextEx(font, text.c_str(), size, spacing).x;
+    return (int)MeasureTextEx(font, text.c_str(), size, getSpacing(size)).x;
 }
 
-// Draw one bordered GUI section panel (used strictly 5 times in the whole GUI)
-void drawSectionPanel(int x, int y, int w, int h, Color fill, Color border, int thickness) {
+// Draw a filled panel with a 2-pixel colored border (used 5 times in main)
+void drawSectionPanel(int x, int y, int w, int h, Color fill, Color border) {
     DrawRectangle(x, y, w, h, fill);
-    for (int i = 0; i < thickness; i++) {
+    for (int i = 0; i < 2; i++) {
         DrawRectangleLines(x + i, y + i, w - 2 * i, h - 2 * i, border);
     }
 }
 
-// Format a percentage with 1 decimal place using simple integer math
-string formatPercent(int count, int total) {
-    int tenths = (count * 1000 + total / 2) / total;
-    int whole = tenths / 10;
-    int frac = tenths % 10;
-    return to_string(whole) + "." + to_string(frac) + "%";
-}
+// ----------------------------------------------------------------------------
+// 6. GUI SECTION FUNCTIONS (One Small Function Per Part of the Screen)
+// ----------------------------------------------------------------------------
 
-// Format a color ID as 2 digits (e.g., 00, 01, ... 11)
-string formatId(int id) {
-    if (id < 10) {
-        return "0" + to_string(id);
-    }
-    return to_string(id);
-}
-
-// Dynamically count how many cells belong to each color ID (0..NUM_COLORS-1)
-void countColorPixels(const int art[ROWS][COLS], int counts[NUM_COLORS]) {
-    int i = 0;
-    while (i < NUM_COLORS) {
-        counts[i] = 0;
-        i++;
-    }
-
-    for (int r = 0; r < ROWS; r++) {
-        for (int c = 0; c < COLS; c++) {
-            int id = art[r][c];
-            if (id >= 0 && id < NUM_COLORS) {
-                counts[id]++;
-            }
-        }
-    }
-}
-
-// Sum all non-background artwork pixels dynamically
-int countArtworkPixels(int counts[NUM_COLORS]) {
-    int total = 0;
-    for (int id = 0; id < NUM_COLORS; id++) {
-        if (id != BG_COLOR_ID) {
-            total += counts[id];
-        }
-    }
-    return total;
-}
-
-// Count distinct non-background colors actually present in the artwork
-int countDistinctColorsUsed(int counts[NUM_COLORS]) {
-    int used = 0;
-    for (int id = 0; id < NUM_COLORS; id++) {
-        if (id != BG_COLOR_ID && counts[id] > 0) {
-            used++;
-        }
-    }
-    return used;
-}
-
-// Draw the Header content (Section 2 interior)
-void drawHeaderContent(Font fontBold, Font fontRegular) {
-    // Small decorative palette accent bar on the left inside edge
-    Color barColors[5];
-    barColors[0] = getColor(3); // Magenta Pink
-    barColors[1] = getColor(2); // Royal Purple
-    barColors[2] = getColor(5); // Electric Cyan
-    barColors[3] = getColor(6); // Sunset Orange
-    barColors[4] = getColor(7); // Sunlit Yellow
+// Section 2 interior: title, theme, accent bars, and edition label
+void drawHeader(Font fontBold, Font fontRegular) {
+    // Simple array of 5 accent color IDs used for the left strip and top dots
+    int accentIds[5] = { 3, 2, 5, 6, 7 };
 
     for (int i = 0; i < 5; i++) {
-        DrawRectangle(HEADER_X + 16, HEADER_Y + 13 + i * 8, 5, 8, barColors[i]);
+        DrawRectangle(HEADER_X + 16, HEADER_Y + 13 + i * 8, 5, 8, getColor(accentIds[i]));
     }
 
-    // Main title and theme subtitle
-    Color titleColor = { 255, 247, 218, 255 };
-    Color themeColor = { 160, 204, 242, 255 };
-    drawText(fontBold, ART_TITLE, HEADER_X + 34, HEADER_Y + 11, 27.0f, titleColor);
-    drawText(fontRegular, ART_THEME, HEADER_X + 35, HEADER_Y + 41, 14.0f, themeColor);
+    drawText(fontBold, ART_TITLE, HEADER_X + 34, HEADER_Y + 11, 27.0f, { 255, 247, 218, 255 });
+    drawText(fontRegular, ART_THEME, HEADER_X + 35, HEADER_Y + 41, 14.0f, { 160, 204, 242, 255 });
 
-    // Right-aligned edition label and decorative color dots
-    string editionLine = "EXHIBITION EDITION";
-    string paletteLine = "12-Color Twilight Palette";
-    int rightPadX = HEADER_X + HEADER_W - 22;
+    string editionText = "EXHIBITION EDITION";
+    string paletteText = "12-Color Twilight Palette";
+    int rightEdge = HEADER_X + HEADER_W - 22;
+    int editionW = textWidth(fontBold, editionText, 12.0f);
+    int paletteW = textWidth(fontRegular, paletteText, 13.0f);
 
-    int ew = textWidth(fontBold, editionLine, 12.0f);
-    int pw = textWidth(fontRegular, paletteLine, 13.0f);
-    drawText(fontBold, editionLine, rightPadX - ew, HEADER_Y + 16, 12.0f, getColor(7));
-    drawText(fontRegular, paletteLine, rightPadX - pw, HEADER_Y + 36, 13.0f, { 202, 188, 236, 255 });
+    drawText(fontBold, editionText, rightEdge - editionW, HEADER_Y + 16, 12.0f, getColor(7));
+    drawText(fontRegular, paletteText, rightEdge - paletteW, HEADER_Y + 36, 13.0f, { 202, 188, 236, 255 });
 
     for (int i = 0; i < 5; i++) {
-        int dotX = rightPadX - ew - 16 - (4 - i) * 12;
-        DrawCircle(dotX, HEADER_Y + 22, 3.5f, barColors[i]);
+        int dotX = rightEdge - editionW - 16 - (4 - i) * 12;
+        DrawCircle(dotX, HEADER_Y + 22, 3.5f, getColor(accentIds[i]));
     }
 }
 
-// Draw the 24x24 pixel art canvas using nested loops (Section 3 interior)
-void drawCanvasContent(Font fontBold, Font fontRegular, bool showGrid, int hoverRow, int hoverCol) {
-    // Top canvas caption
-    string label = "24x24 PIXEL ART CANVAS";
-    drawText(fontBold, label, GRID_X, LEFT_Y + 10, 13.0f, { 128, 224, 242, 255 });
+// Section 3 interior: draw the 24x24 pixel art matrix using nested loops
+void drawCanvas(Font fontBold, Font fontRegular, bool showGrid, int hoverRow, int hoverCol) {
+    int gridW = COLS * CELL_SIZE;   // 480 px
+    int gridH = ROWS * CELL_SIZE;   // 480 px
 
-    string symmetryTag = "Symmetrical Butterfly";
-    int sw = textWidth(fontRegular, symmetryTag, 12.0f);
-    drawText(fontRegular, symmetryTag, GRID_X + COLS * CELL_SIZE - sw, LEFT_Y + 11, 12.0f, { 196, 178, 232, 255 });
+    drawText(fontBold, "24x24 PIXEL ART CANVAS", GRID_X, LEFT_Y + 10, 13.0f, { 128, 224, 242, 255 });
 
-    // Nested loops rendering each pixel cell of the 24x24 matrix
-    Color gridLineColor = { 54, 58, 112, 255 };
+    string tag = "Symmetrical Butterfly";
+    int tagW = textWidth(fontRegular, tag, 12.0f);
+    drawText(fontRegular, tag, GRID_X + gridW - tagW, LEFT_Y + 11, 12.0f, { 196, 178, 232, 255 });
+
+    // Draw every square cell from the 2D array
+    Color gridColor = { 54, 58, 112, 255 };
     for (int r = 0; r < ROWS; r++) {
         for (int c = 0; c < COLS; c++) {
-            int colorId = ARTWORK[r][c];
             int px = GRID_X + c * CELL_SIZE;
             int py = GRID_Y + r * CELL_SIZE;
+            int colorId = ARTWORK[r][c];
 
             DrawRectangle(px, py, CELL_SIZE, CELL_SIZE, getColor(colorId));
-
             if (showGrid) {
-                DrawRectangleLines(px, py, CELL_SIZE, CELL_SIZE, gridLineColor);
+                DrawRectangleLines(px, py, CELL_SIZE, CELL_SIZE, gridColor);
             }
         }
     }
 
-    // Crisp outer rim hugging the 24x24 pixel grid
-    DrawRectangleLines(GRID_X - 1, GRID_Y - 1, COLS * CELL_SIZE + 2, ROWS * CELL_SIZE + 2, { 98, 172, 224, 220 });
+    // Thin rim around the whole 24x24 grid
+    DrawRectangleLines(GRID_X - 1, GRID_Y - 1, gridW + 2, gridH + 2, { 98, 172, 224, 220 });
 
-    // Highlight hovered cell cleanly if mouse is inside the canvas
+    // Highlight the cell under the mouse cursor
     if (hoverRow >= 0 && hoverCol >= 0) {
         int hx = GRID_X + hoverCol * CELL_SIZE;
         int hy = GRID_Y + hoverRow * CELL_SIZE;
@@ -343,44 +349,31 @@ void drawCanvasContent(Font fontBold, Font fontRegular, bool showGrid, int hover
         DrawRectangleLines(hx - 1, hy - 1, CELL_SIZE + 2, CELL_SIZE + 2, getColor(7));
     }
 
-    // Bottom hint line
+    // Bottom status hint centered under the grid
     string gridStatus = "ON";
     if (!showGrid) {
         gridStatus = "OFF";
     }
     string hint = "Hover any pixel to inspect   |   [G] Grid: " + gridStatus;
-    int hw = textWidth(fontRegular, hint, 13.0f);
-    int hintX = LEFT_X + (LEFT_W - hw) / 2;
-    drawText(fontRegular, hint, hintX, GRID_Y + ROWS * CELL_SIZE + 12, 13.0f, { 164, 176, 218, 255 });
+    int hintX = LEFT_X + (LEFT_W - textWidth(fontRegular, hint, 13.0f)) / 2;
+    drawText(fontRegular, hint, hintX, GRID_Y + gridH + 12, 13.0f, { 164, 176, 218, 255 });
 }
 
-// Draw the Color Legend, Pixel Statistics, and Inspector (Section 4 interior)
-// Uses spacing and thin divider lines only (no extra bordered sub-boxes!)
-void drawLegendAndStats(Font fontBold, Font fontRegular, int counts[NUM_COLORS],
-                        int artworkPixels, int colorsUsed, int hoverRow, int hoverCol) {
-    int cx = RIGHT_X + 24;
-    int cw = RIGHT_W - 48; // 528 px inner content width
+// Section 4 (Part A): 12-row color legend with proportional bars
+void drawColorLegend(Font fontBold, Font fontRegular, int counts[NUM_COLORS], int hoverRow, int hoverCol) {
+    int cx = RIGHT_INNER_X;
+    int cw = RIGHT_INNER_W;
 
-    // Determine hovered color ID for live legend highlight
     int hoverId = -1;
     if (hoverRow >= 0 && hoverCol >= 0) {
         hoverId = ARTWORK[hoverRow][hoverCol];
     }
+    int maxCount = findMaxCount(counts);
 
-    // Find max count so share bars scale clearly across all 12 palette rows
-    int maxCount = 1;
-    for (int i = 0; i < NUM_COLORS; i++) {
-        if (counts[i] > maxCount) {
-            maxCount = counts[i];
-        }
-    }
-
-    // --- Part A: Color Legend ---
     int y = RIGHT_Y + 18;
     drawText(fontBold, "COLOR LEGEND", cx, y, 16.0f, getColor(7));
     string colHeader = "COUNT    SHARE";
-    int chw = textWidth(fontBold, colHeader, 12.0f);
-    drawText(fontBold, colHeader, cx + cw - chw, y + 3, 12.0f, { 148, 162, 210, 255 });
+    drawText(fontBold, colHeader, cx + cw - textWidth(fontBold, colHeader, 12.0f), y + 3, 12.0f, { 148, 162, 210, 255 });
 
     y += 26;
     DrawLine(cx, y, cx + cw, y, { 84, 92, 152, 255 });
@@ -395,22 +388,21 @@ void drawLegendAndStats(Font fontBold, Font fontRegular, int counts[NUM_COLORS],
     for (int i = 0; i < NUM_COLORS; i++) {
         int ry = y + i * rowH;
 
-        // Subtle row tint when hovered or alternating rows for readability
+        // Highlight hovered color row, or lightly shade alternating rows
         if (i == hoverId) {
             DrawRectangle(cx - 6, ry - 2, cw + 12, rowH, { 58, 76, 138, 225 });
         } else if (i % 2 == 1) {
             DrawRectangle(cx - 6, ry - 2, cw + 12, rowH, { 35, 30, 74, 155 });
         }
 
-        // Color swatch chip
-        Color swatchColor = getColor(i);
-        DrawRectangle(cx, ry + 3, 16, 16, swatchColor);
+        // Small color box
+        Color swatch = getColor(i);
+        DrawRectangle(cx, ry + 3, 16, 16, swatch);
         if (i == 0 || i == 1) {
-            // Subtle rim only on dark swatches so they remain visible on dark panel
             DrawRectangleLines(cx, ry + 3, 16, 16, { 112, 124, 180, 225 });
         }
 
-        // ID and Color Name from 1D string array
+        // Color ID and name
         Color idColor = { 148, 164, 212, 255 };
         Color nameColor = { 238, 242, 255, 255 };
         if (i == hoverId) {
@@ -420,7 +412,7 @@ void drawLegendAndStats(Font fontBold, Font fontRegular, int counts[NUM_COLORS],
         drawText(fontRegular, formatId(i), cx + 25, ry + 3, 13.0f, idColor);
         drawText(fontRegular, COLOR_NAMES[i], cx + 52, ry + 2, 14.0f, nameColor);
 
-        // Mini proportional fill bar
+        // Share bar scaled relative to maxCount
         int barW = (counts[i] * barMaxW) / maxCount;
         if (counts[i] > 0 && barW < 4) {
             barW = 4;
@@ -429,72 +421,72 @@ void drawLegendAndStats(Font fontBold, Font fontRegular, int counts[NUM_COLORS],
         if (i == 0) {
             DrawRectangle(barX, ry + 7, barW, 8, { 78, 94, 168, 255 });
         } else {
-            DrawRectangle(barX, ry + 7, barW, 8, swatchColor);
+            DrawRectangle(barX, ry + 7, barW, 8, swatch);
         }
 
-        // Dynamic pixel count & share percentage
+        // Pixel count and percentage
         string countStr = to_string(counts[i]) + " px";
         string pctStr = formatPercent(counts[i], TOTAL_CELLS);
-        int cntW = textWidth(fontRegular, countStr, 13.0f);
-        int pW = textWidth(fontRegular, pctStr, 13.0f);
-        drawText(fontRegular, countStr, countRightX - cntW, ry + 3, 13.0f, nameColor);
-        drawText(fontRegular, pctStr, pctRightX - pW, ry + 3, 13.0f, { 172, 190, 228, 255 });
+        drawText(fontRegular, countStr, countRightX - textWidth(fontRegular, countStr, 13.0f), ry + 3, 13.0f, nameColor);
+        drawText(fontRegular, pctStr, pctRightX - textWidth(fontRegular, pctStr, 13.0f), ry + 3, 13.0f, { 172, 190, 228, 255 });
     }
+}
 
-    // --- Part B: Dynamically Calculated Pixel Statistics ---
-    int statsLineY = y + NUM_COLORS * rowH + 12; // ~470
-    DrawLine(cx, statsLineY, cx + cw, statsLineY, { 84, 92, 152, 255 });
+// Section 4 (Part B): 3 summary numbers calculated from the 24x24 array
+void drawPixelStats(Font fontBold, Font fontRegular, int artworkPixels, int colorsUsed) {
+    int cx = RIGHT_INNER_X;
+    int cw = RIGHT_INNER_W;
+    int colW = cw / 3;
 
-    int sy = statsLineY + 14;
+    DrawLine(cx, STATS_LINE_Y, cx + cw, STATS_LINE_Y, { 84, 92, 152, 255 });
+
+    int sy = STATS_LINE_Y + 14;
     drawText(fontBold, "PIXEL STATISTICS", cx, sy, 16.0f, getColor(5));
     string liveNote = "Calculated live from 24x24 array";
-    int lnw = textWidth(fontRegular, liveNote, 13.0f);
-    drawText(fontRegular, liveNote, cx + cw - lnw, sy + 2, 13.0f, { 156, 170, 218, 255 });
+    drawText(fontRegular, liveNote, cx + cw - textWidth(fontRegular, liveNote, 13.0f), sy + 2, 13.0f, { 156, 170, 218, 255 });
 
-    // Three clean vertical stat columns separated by thin hairlines (no boxes!)
-    int colW = cw / 3;
     int lblY = sy + 30;
     int valY = lblY + 15;
     int capY = valY + 38;
+    Color lblColor = { 160, 176, 220, 255 };
+    Color capColor = { 164, 176, 220, 255 };
+    Color divColor = { 76, 84, 142, 255 };
 
-    // Column 1: Total Cells
-    string totalStr = to_string(TOTAL_CELLS);
-    drawText(fontBold, "TOTAL CELLS", cx + 4, lblY, 12.0f, { 160, 176, 220, 255 });
-    drawText(fontBold, totalStr, cx + 4, valY, 34.0f, { 255, 247, 218, 255 });
-    drawText(fontRegular, "24 x 24 pixel grid", cx + 4, capY, 13.0f, { 164, 176, 220, 255 });
+    // Column 1: Total Cells (576)
+    drawText(fontBold, "TOTAL CELLS", cx + 4, lblY, 12.0f, lblColor);
+    drawText(fontBold, to_string(TOTAL_CELLS), cx + 4, valY, 34.0f, { 255, 247, 218, 255 });
+    drawText(fontRegular, "24 x 24 pixel grid", cx + 4, capY, 13.0f, capColor);
 
-    // Vertical divider 1
-    DrawLine(cx + colW, lblY + 2, cx + colW, capY + 16, { 76, 84, 142, 255 });
+    DrawLine(cx + colW, lblY + 2, cx + colW, capY + 16, divColor);
 
-    // Column 2: Artwork Pixels (excluding sky backdrop ID 0)
+    // Column 2: Artwork Pixels (excluding background ID 0)
     int c2x = cx + colW + 18;
-    string artStr = to_string(artworkPixels);
-    string artShare = formatPercent(artworkPixels, TOTAL_CELLS) + " filled (excl. BG)";
-    drawText(fontBold, "ARTWORK PIXELS", c2x, lblY, 12.0f, { 160, 176, 220, 255 });
-    drawText(fontBold, artStr, c2x, valY, 34.0f, getColor(3));
-    drawText(fontRegular, artShare, c2x, capY, 13.0f, { 164, 176, 220, 255 });
+    drawText(fontBold, "ARTWORK PIXELS", c2x, lblY, 12.0f, lblColor);
+    drawText(fontBold, to_string(artworkPixels), c2x, valY, 34.0f, getColor(3));
+    drawText(fontRegular, formatPercent(artworkPixels, TOTAL_CELLS) + " filled (excl. BG)", c2x, capY, 13.0f, capColor);
 
-    // Vertical divider 2
-    DrawLine(cx + colW * 2, lblY + 2, cx + colW * 2, capY + 16, { 76, 84, 142, 255 });
+    DrawLine(cx + colW * 2, lblY + 2, cx + colW * 2, capY + 16, divColor);
 
     // Column 3: Distinct Artwork Colors Used
     int c3x = cx + colW * 2 + 18;
-    string usedStr = to_string(colorsUsed);
     string usedCap = "of " + to_string(NUM_COLORS - 1) + " art (" + to_string(colorsUsed + 1) + " w/ BG)";
-    drawText(fontBold, "COLORS USED", c3x, lblY, 12.0f, { 160, 176, 220, 255 });
-    drawText(fontBold, usedStr, c3x, valY, 34.0f, getColor(5));
-    drawText(fontRegular, usedCap, c3x, capY, 13.0f, { 164, 176, 220, 255 });
+    drawText(fontBold, "COLORS USED", c3x, lblY, 12.0f, lblColor);
+    drawText(fontBold, to_string(colorsUsed), c3x, valY, 34.0f, getColor(5));
+    drawText(fontRegular, usedCap, c3x, capY, 13.0f, capColor);
+}
 
-    // --- Part C: Live Hover Pixel Inspector ---
-    int inspLineY = capY + 30;
-    DrawLine(cx, inspLineY, cx + cw, inspLineY, { 84, 92, 152, 255 });
+// Section 4 (Part C): live info bar showing the pixel under the mouse
+void drawPixelInspector(Font fontRegular, int counts[NUM_COLORS], int hoverRow, int hoverCol) {
+    int cx = RIGHT_INNER_X;
+    int cw = RIGHT_INNER_W;
 
-    int bottomSpace = (RIGHT_Y + RIGHT_H) - inspLineY;
-    int iy = inspLineY + (bottomSpace - 20) / 2;
+    DrawLine(cx, INSP_LINE_Y, cx + cw, INSP_LINE_Y, { 84, 92, 152, 255 });
+    int bottomSpace = (RIGHT_Y + RIGHT_H) - INSP_LINE_Y;
+    int iy = INSP_LINE_Y + (bottomSpace - 20) / 2;
+
     if (hoverRow >= 0 && hoverCol >= 0) {
         int id = ARTWORK[hoverRow][hoverCol];
-        Color hc = getColor(id);
-        DrawRectangle(cx, iy, 20, 20, hc);
+        DrawRectangle(cx, iy, 20, 20, getColor(id));
         if (id == 0 || id == 1) {
             DrawRectangleLines(cx, iy, 20, 20, { 146, 158, 214, 255 });
         }
@@ -511,76 +503,72 @@ void drawLegendAndStats(Font fontBold, Font fontRegular, int counts[NUM_COLORS],
     }
 }
 
-// Draw Footer metadata (Section 5 interior)
-void drawFooterContent(Font fontBold, Font fontRegular) {
+// Section 5 interior: student info printed from two parallel 1D arrays
+void drawFooter(Font fontBold, Font fontRegular) {
+    string labels[3] = { "STUDENT: ", "REG NO: ", "SECTION: " };
+    string values[3] = { STUDENT_NAME, REG_NUMBER, SECTION_NAME };
+
     int textY = FOOTER_Y + 15;
+    int x = FOOTER_X + 24;
     Color keyColor = { 118, 198, 232, 255 };
     Color valColor = { 246, 244, 255, 255 };
     Color sepColor = { 92, 102, 160, 255 };
 
-    int x = FOOTER_X + 24;
+    for (int i = 0; i < 3; i++) {
+        drawText(fontBold, labels[i], x, textY, 14.0f, keyColor);
+        x += textWidth(fontBold, labels[i], 14.0f);
 
-    drawText(fontBold, "STUDENT: ", x, textY, 14.0f, keyColor);
-    x += textWidth(fontBold, "STUDENT: ", 14.0f);
-    drawText(fontRegular, STUDENT_NAME, x, textY, 14.0f, valColor);
-    x += textWidth(fontRegular, STUDENT_NAME, 14.0f) + 18;
+        drawText(fontRegular, values[i], x, textY, 14.0f, valColor);
+        x += textWidth(fontRegular, values[i], 14.0f);
 
-    drawText(fontRegular, "|", x, textY, 14.0f, sepColor);
-    x += 22;
+        if (i < 2) {
+            x += 18;
+            drawText(fontRegular, "|", x, textY, 14.0f, sepColor);
+            x += 22;
+        }
+    }
 
-    drawText(fontBold, "REG NO: ", x, textY, 14.0f, keyColor);
-    x += textWidth(fontBold, "REG NO: ", 14.0f);
-    drawText(fontRegular, REG_NUMBER, x, textY, 14.0f, valColor);
-    x += textWidth(fontRegular, REG_NUMBER, 14.0f) + 18;
-
-    drawText(fontRegular, "|", x, textY, 14.0f, sepColor);
-    x += 22;
-
-    drawText(fontBold, "SECTION: ", x, textY, 14.0f, keyColor);
-    x += textWidth(fontBold, "SECTION: ", 14.0f);
-    drawText(fontRegular, SECTION_NAME, x, textY, 14.0f, valColor);
-
-    // Right-aligned Card Label
-    int lw = textWidth(fontBold, CARD_LABEL, 15.0f);
-    drawText(fontBold, CARD_LABEL, FOOTER_X + FOOTER_W - 24 - lw, textY - 1, 15.0f, getColor(7));
+    int cardW = textWidth(fontBold, CARD_LABEL, 15.0f);
+    drawText(fontBold, CARD_LABEL, FOOTER_X + FOOTER_W - 24 - cardW, textY - 1, 15.0f, getColor(7));
 }
 
 // ----------------------------------------------------------------------------
-// 5. MAIN PROGRAM LOOP
+// 7. MAIN PROGRAM
 // ----------------------------------------------------------------------------
 int main() {
-    SetConfigFlags(FLAG_MSAA_4X_HINT);
+    SetConfigFlags(FLAG_MSAA_4X_HINT);  // Smooth edges on circles and text
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Prismatic Butterfly Garden - 24x24 Pixel Art Gallery Card");
     SetTargetFPS(60);
 
     Font fontBold = loadGalleryFont(true);
     Font fontRegular = loadGalleryFont(false);
 
-    // Dynamically calculate pixel counts and summary statistics once from ARTWORK
+    // Calculate pixel counts and statistics from the 24x24 array once at start
     int colorCounts[NUM_COLORS];
     countColorPixels(ARTWORK, colorCounts);
     int artworkPixels = countArtworkPixels(colorCounts);
     int colorsUsed = countDistinctColorsUsed(colorCounts);
 
-    bool showGrid = true; // Grid borders ON by default
+    bool showGrid = true;  // Grid lines start ON
 
-    // Theme colors for the gallery card panels
-    Color windowBg      = {  10,  12,  30, 255 }; // Deep midnight outer margin
-    Color outerFill     = {  17,  19,  46, 255 }; // Midnight navy-indigo frame
-    Color panelFill     = {  27,  22,  58, 255 }; // Subtle plum-tinted interior
-    Color outerBorder   = {  64, 178, 214, 210 }; // Soft cyan accent frame
-    Color headerBorder  = { 142, 102, 240, 220 }; // Soft violet-lavender accent
-    Color canvasBorder  = {  72, 198, 224, 220 }; // Crisp cyan accent around canvas
-    Color legendBorder  = { 172, 118, 244, 220 }; // Soft purple-magenta accent
-    Color footerBorder  = {  94, 168, 224, 210 }; // Calm museum-card border
+    // Panel background and border colors
+    Color windowBg     = {  10,  12,  30, 255 };
+    Color outerFill    = {  17,  19,  46, 255 };
+    Color panelFill    = {  27,  22,  58, 255 };
+    Color outerBorder  = {  64, 178, 214, 210 };
+    Color headerBorder = { 142, 102, 240, 220 };
+    Color canvasBorder = {  72, 198, 224, 220 };
+    Color legendBorder = { 172, 118, 244, 220 };
+    Color footerBorder = {  94, 168, 224, 210 };
 
+    // Main loop: keeps running every frame until user closes window or hits ESC
     while (!WindowShouldClose()) {
-        // Handle keyboard toggle for grid borders
+        // Toggle grid borders when the user presses G
         if (IsKeyPressed(KEY_G)) {
             showGrid = !showGrid;
         }
 
-        // Detect which 24x24 cell the mouse is hovering over
+        // Find which 24x24 cell the mouse is pointing at (-1 means outside)
         int mx = GetMouseX();
         int my = GetMouseY();
         int hoverRow = -1;
@@ -592,33 +580,35 @@ int main() {
             hoverRow = (my - GRID_Y) / CELL_SIZE;
         }
 
-        // Begin drawing frame
         BeginDrawing();
         ClearBackground(windowBg);
 
         // --- EXACTLY FIVE BORDERED SECTIONS ---
-        // 1. Outer Frame and Margins
-        drawSectionPanel(OUTER_X, OUTER_Y, OUTER_W, OUTER_H, outerFill, outerBorder, 2);
+        // 1. Outer Frame
+        drawSectionPanel(OUTER_X, OUTER_Y, OUTER_W, OUTER_H, outerFill, outerBorder);
 
-        // 2. Header (Title & Theme)
-        drawSectionPanel(HEADER_X, HEADER_Y, HEADER_W, HEADER_H, panelFill, headerBorder, 2);
-        drawHeaderContent(fontBold, fontRegular);
+        // 2. Header
+        drawSectionPanel(HEADER_X, HEADER_Y, HEADER_W, HEADER_H, panelFill, headerBorder);
+        drawHeader(fontBold, fontRegular);
 
-        // 3. Left Side: 24x24 Pixel Art Canvas with Grid Borders
-        drawSectionPanel(LEFT_X, LEFT_Y, LEFT_W, LEFT_H, panelFill, canvasBorder, 2);
-        drawCanvasContent(fontBold, fontRegular, showGrid, hoverRow, hoverCol);
+        // 3. Left Panel: 24x24 Pixel Art Canvas
+        drawSectionPanel(LEFT_X, LEFT_Y, LEFT_W, LEFT_H, panelFill, canvasBorder);
+        drawCanvas(fontBold, fontRegular, showGrid, hoverRow, hoverCol);
 
-        // 4. Right Side: Color Legend & Dynamically Calculated Pixel Statistics
-        drawSectionPanel(RIGHT_X, RIGHT_Y, RIGHT_W, RIGHT_H, panelFill, legendBorder, 2);
-        drawLegendAndStats(fontBold, fontRegular, colorCounts, artworkPixels, colorsUsed, hoverRow, hoverCol);
+        // 4. Right Panel: Color Legend, Pixel Statistics & Inspector
+        drawSectionPanel(RIGHT_X, RIGHT_Y, RIGHT_W, RIGHT_H, panelFill, legendBorder);
+        drawColorLegend(fontBold, fontRegular, colorCounts, hoverRow, hoverCol);
+        drawPixelStats(fontBold, fontRegular, artworkPixels, colorsUsed);
+        drawPixelInspector(fontRegular, colorCounts, hoverRow, hoverCol);
 
-        // 5. Footer (Student Name, Reg No, Section & Card Label)
-        drawSectionPanel(FOOTER_X, FOOTER_Y, FOOTER_W, FOOTER_H, panelFill, footerBorder, 2);
-        drawFooterContent(fontBold, fontRegular);
+        // 5. Footer
+        drawSectionPanel(FOOTER_X, FOOTER_Y, FOOTER_W, FOOTER_H, panelFill, footerBorder);
+        drawFooter(fontBold, fontRegular);
 
         EndDrawing();
     }
 
+    // Free loaded fonts and close window
     if (fontBold.texture.id != GetFontDefault().texture.id) {
         UnloadFont(fontBold);
     }
